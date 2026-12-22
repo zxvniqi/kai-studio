@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#0e0f21"><meta name="kv" content="202612230200">
+<meta name="theme-color" content="#0e0f21"><meta name="kv" content="202612230300">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -487,13 +487,13 @@ const V5U=[['UC: Heavy',HV45],['UC: Light',LV5],['UC: Furry Focus',FUR],['UC: Hu
 const MODELS=[
  {id:'nai-diffusion-5-full',name:'V5 Full',gen:5,q:V5Q,u:V5U},
  {id:'nai-diffusion-5-curated',name:'V5 Curated',gen:5,q:V5Q,u:V5U,inp:'nai-diffusion-4-5-curated-inpainting'},
- {id:'nai-diffusion-4-5-full',name:'V4.5 Full',gen:4.5,q:[['퀄리티 태그: 켬',', location, very aesthetic, masterpiece, no text']],
+ {id:'nai-diffusion-4-5-full',name:'V4.5 Full',gen:4.5,q:[['퀄리티 태그: 켬',', very aesthetic, masterpiece, no text']],ql:['location, very aesthetic, masterpiece, no text'],
   u:[['UC: Heavy',HV45],['UC: Light','lowres, artistic error, scan artifacts, worst quality, bad quality, jpeg artifacts, multiple views, very displeasing, too many watermarks, negative space, blank page'],['UC: Furry Focus',FUR],['UC: Human Focus',HUM]]},
- {id:'nai-diffusion-4-5-curated',name:'V4.5 Curated',gen:4.5,q:[['퀄리티 태그: 켬',', location, masterpiece, no text, -0.8::feet::, rating:general']],
+ {id:'nai-diffusion-4-5-curated',name:'V4.5 Curated',gen:4.5,q:[['퀄리티 태그: 켬',', very aesthetic, masterpiece, no text, -0.8::feet::, rating:general']],ql:['location, masterpiece, no text, -0.8::feet::, rating:general'],
   u:[['UC: Heavy','blurry, lowres, upscaled, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, halftone, multiple views, logo, too many watermarks, negative space, blank page'],['UC: Light','blurry, lowres, upscaled, artistic error, scan artifacts, jpeg artifacts, logo, too many watermarks, negative space, blank page'],['UC: Human Focus','blurry, lowres, upscaled, artistic error, film grain, scan artifacts, bad anatomy, bad hands, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, halftone, multiple views, logo, too many watermarks, @_@, mismatched pupils, glowing eyes, negative space, blank page']]},
  {id:'nai-diffusion-4-full',name:'V4 Full',gen:4,q:[['퀄리티 태그: 켬',', no text, best quality, very aesthetic, absurdres']],
   u:[['UC: Heavy','blurry, lowres, error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, multiple views, logo, too many watermarks'],['UC: Light','blurry, lowres, error, worst quality, bad quality, jpeg artifacts, very displeasing']]},
- {id:'nai-diffusion-4-curated-preview',name:'V4 Curated',gen:4,q:[['퀄리티 태그: 켬',', rating:general, amazing quality, very aesthetic, absurdres']],
+ {id:'nai-diffusion-4-curated-preview',name:'V4 Curated',gen:4,q:[['퀄리티 태그: 켬',', rating:general, best quality, very aesthetic, absurdres']],ql:['rating:general, amazing quality, very aesthetic, absurdres'],
   u:[['UC: Heavy','blurry, lowres, error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, logo, dated, signature, multiple views, gigantic breasts'],['UC: Light','blurry, lowres, error, worst quality, bad quality, jpeg artifacts, very displeasing, logo, dated, signature']]},
  {id:'nai-diffusion-3',name:'V3 Anime',gen:3,q:[['퀄리티 태그: 켬',', best quality, amazing quality, very aesthetic, absurdres']],
   u:[['UC: Heavy',HV3],['UC: Light','lowres, jpeg artifacts, worst quality, watermark, blurry, very displeasing,'],['UC: Human Focus',HV3+' bad anatomy, bad hands, @_@, mismatched pupils, heart-shaped pupils, glowing eyes,']]},
@@ -886,18 +886,45 @@ function v5Quota(){const el=$('#v5q'),u=usage,show=model().gen>=5&&u&&typeof u.p
  const p=u.isNegative?0:u.percent;el.textContent='V5 '+p+'%';el.classList.toggle('low',p<10)}
 $('#anlas').onclick=refreshAnlas;
 const rnd=s=>s.replace(/\|\|([^]*?)\|\|/g,(_,g)=>{const a=g.split('|');return a[Math.floor(Math.random()*a.length)]});
+/* NAI prompt text rules: quality tags go before a "Text:" part; V5 adds "teXt:" from quoted strings by itself */
+const TXT_RE=/(?:^|\s|[,.:[\]{}、。])text:(?!:)/i,TXT_AUTO=/(?:^|\s|[,.:[\]{}、。])teXt:(?!:)/,QCL={'"':'"','“':'”','「':'」',"'":"'",'‘':'’'};
+const pSplit=q=>{const X=q.split('||').map((s,i)=>i%2==1?s.split('|').join('\u0001'):s).join('\u0002').split('|'),Z=X.slice(0,5);if(X.length>5)Z.push(X.slice(5).join('|'));return Z.map(s=>s.replace(/\u0001/g,'|').replace(/\u0002/g,'||'))};
+function quoted(q){const X=[];let Z=0;while(Z<q.length){const et=QCL[q[Z]];if(!(et!==undefined&&(q[Z]!=="'"||q[Z-1]===undefined||/[\s,.]/.test(q[Z-1])))){Z++;continue}
+  const er=et==="'"||et==='’';let en=Z+1;while(en<q.length&&(q[en]!==et||er&&q[en+1]!==undefined&&/[\p{L}\p{N}]/u.test(q[en+1])))en++;if(en>=q.length){Z++;continue}
+  const t=q.slice(Z+1,en).trim();if(t)X.push(t);Z=en+1}return X}
+function rowSort(X){if(X.length<=1)return [X];const Z=X[X.length-1].y-X[0].y;let k=1,mx=-1;for(let i=1;i<X.length;i++){const d=X[i].y-X[i-1].y;if(d>mx){mx=d;k=i}}return Z<=.15&&mx<=.1?[X]:[...rowSort(X.slice(0,k)),...rowSort(X.slice(k))]}
+function autoTexts(head,chars,coords){const et=chars.filter(c=>c.p.length>0),er=coords?rowSort([...et].sort((a,b)=>a.y-b.y)).flatMap(r=>r.sort((a,b)=>a.x-b.x)):et,en=[quoted(head),...er.map(c=>quoted(c.p))],all=en.flat().join(''),
+  cj=(all.match(/[\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\uFF00-\uFF9F\u4E00-\u9FAF\u3400-\u4DBF]/gu)||[]).length;if(cj&&cj/all.length>.3)for(const q of en)q.reverse();return en.flat()}
+function autoText(q,chars,coords){const cs=chars.filter(c=>c.p.length>0);if(TXT_RE.test(q)||cs.some(c=>TXT_RE.test(c.p)))return q;const s=pSplit(q),t=autoTexts(s[0]||'',cs,coords);if(!t.length)return q;
+ const h=(s[0]||'').replace(/[\s,]+$/,''),a='teXt: '+t.join('\n\n');s[0]=h.length?h+', '+a:a;return s.join('|')}
+function dropAutoText(q,chars,coords){return pSplit(q).map(s=>{const mt=s.match(TXT_AUTO);if(!mt)return s;const h=s.slice(0,mt.index);return s.slice(mt.index+mt[0].length).trim()!==autoTexts(h,chars,coords).join('\n\n')?s:h.replace(/[\s,]+$/,'')}).join('|')}
+function addQ(q,sfx,gen){if(!sfx)return q;const ap=h=>h?h+', '+sfx:sfx;
+ if(gen<4)return q.split('|').map(s=>{const w=s.match(/(:[\d.]+$)/),b=w?s.slice(0,-w[0].length):s;return ap(b)+(w?w[0]:'')}).join('|');
+ const s=pSplit(q),mt=s[0].match(TXT_RE);s[0]=mt?ap(s[0].slice(0,mt.index))+s[0].slice(mt.index):ap(s[0]);return s.join('|')}
+/* metadata prompt -> prompt without the quality tags + which quality setting made them */
+function stripQ(pr,m){const cut=(h,x)=>h===x?'':h.endsWith(', '+x)?h.slice(0,-(x.length+2)):null,TB='transparent background',c=[];
+ if(m.gen>=5){m.q.forEach((e,i)=>c.push([TB+', '+e[1].slice(2),i+1,true]));c.push([TB,0,true])}
+ (m.ql||[]).forEach(x=>c.push([x,1,false]));m.q.forEach((e,i)=>c.push([e[1].slice(2),i+1,false]));
+ const s=pSplit(pr);
+ if(m.gen<4){for(const [x,qi,t] of c){const r=s.map(h=>cut(h,x));if(r.every(h=>h!==null))return {p:r.join('|'),q:qi,t}}return {p:pr,q:0,t:false}}
+ const mt=s[0].match(TXT_RE),tail=mt?s[0].slice(mt.index):'',head=mt?s[0].slice(0,mt.index):s[0];
+ for(const [x,qi,t] of c){const r=cut(head,x);if(r!==null){s[0]=r+tail;return {p:s.join('|'),q:qi,t}}}return {p:pr,q:0,t:false}}
 async function buildPayload(seed){
  const m=model(),p4=m.gen>=4,md=medium();
- let prompt=rnd(BP());if(m.gen>=4&&S.furry&&!/^\s*fur dataset/i.test(prompt))prompt='fur dataset, '+prompt;if(m.gen>=5&&S.transp)prompt+=', transparent background';if(S.q)prompt+=m.q[S.q-1][1];
+ let prompt=rnd(BP());if(m.gen>=4&&S.furry&&!/^\s*(fur|background) dataset/i.test(prompt))prompt='fur dataset, '+prompt;
+ prompt=addQ(prompt,[m.gen>=5&&S.transp?'transparent background':'',S.q?m.q[S.q-1][1].slice(2):''].filter(Boolean).join(', '),m.gen);
+ const chs=p4?CH().filter(c=>c.on!==false&&c.p.trim()).map(c=>Object.assign({},c,{p:rnd(c.p)})):[];
+ if(m.gen>=5)prompt=autoText(prompt,chs,S.coords&&chs.length>0);
  const pre=S.ucp<m.u.length?m.u[S.ucp][1]:'',ucU=rnd(S.uc);let uc=pre&&ucU?pre.replace(/,\s*$/,'')+', '+ucU:pre+ucU;
  if(md)uc=(/nsfw/i.test(prompt)?'':'nsfw, ')+HV45;
  const p={params_version:m.gen>=5?4:3,width:S.w,height:S.h,scale:S.scale,sampler:md?'k_euler_ancestral':S.sampler,steps:md?14:S.steps,n_samples:S.n,ucPreset:S.ucp,qualityToggle:!!S.q,dynamic_thresholding:false,controlnet_strength:1,legacy:false,add_original_image:true,cfg_rescale:md?0:S.rescale,noise_schedule:m.gen>=5?'karras':S.sched,legacy_v3_extend:false,seed,extra_noise_seed:seed,negative_prompt:uc};
  const vs=Math.sqrt(S.w*S.h/(832*1216));
  if(p4){
-  const ch=CH().filter(c=>c.on!==false&&c.p.trim()),cen=c=>[S.coords?{x:c.x,y:c.y}:{x:.5,y:.5}],cu=c=>md?'':c.uc;
+  const ch=chs,cen=c=>[S.coords?{x:c.x,y:c.y}:{x:.5,y:.5}],cu=c=>md?'':c.uc;
+  const un=(m.u[S.ucp]||[''])[0];Object.assign(p,{tag_hint_qt:S.q?(/Light/.test(m.q[S.q-1][0])?3:1):0,tag_hint_uc_preset:md?2:/Heavy/.test(un)?2:/Light/.test(un)?3:/Human/.test(un)?4:/Furry/.test(un)?5:0});if(m.gen>=5&&S.transp)p.tag_hint_transparent_background=true;
   Object.assign(p,{autoSmea:false,use_coords:S.coords&&ch.length>0,legacy_uc:false,normalize_reference_strength_multiple:true,deliberate_euler_ancestral_bug:false,prefer_brownian:true,
-   characterPrompts:ch.map(c=>({prompt:rnd(c.p),uc:cu(c),center:cen(c)[0],enabled:true})),
-   v4_prompt:{caption:{base_caption:prompt,char_captions:ch.map(c=>({char_caption:rnd(c.p),centers:cen(c)}))},use_coords:S.coords&&ch.length>0,use_order:true},
+   characterPrompts:ch.map(c=>({prompt:c.p,uc:cu(c),center:cen(c)[0],enabled:true})),
+   v4_prompt:{caption:{base_caption:prompt,char_captions:ch.map(c=>({char_caption:c.p,centers:cen(c)}))},use_coords:S.coords&&ch.length>0,use_order:true},
    v4_negative_prompt:{caption:{base_caption:uc,char_captions:ch.map(c=>({char_caption:cu(c),centers:cen(c)}))},legacy_uc:false}});
   if(m.gen<5&&S.variety)p.skip_cfg_above_sigma=(m.gen===4.5?58:19)*vs;
  }else{Object.assign(p,{sm:S.sm,sm_dyn:S.sm&&S.dyn,uncond_scale:1});if(S.variety)p.skip_cfg_above_sigma=19*vs}
@@ -1052,7 +1079,8 @@ function applyMeta(j){
  const f=S.imp,o={},v=j.v4_prompt&&j.v4_prompt.caption,n=j.v4_negative_prompt&&j.v4_negative_prompt.caption;
  if(f.s){const mm=srcModel(j._src||(j.model_name&&j.model_hash?j.model_name+' '+j.model_hash:''));if(mm&&MODELS.some(m=>m.id===mm.id)){S.model=mm.id;if(mm.eff)S.effort=mm.eff}}
  if(f.p||f.c)o.rnd=null;
- if(f.p){o.prompt=(v&&v.base_caption)||j.prompt||'';o.q=0}
+ if(f.p){const sm=srcModel(j._src||(j.model_name&&j.model_hash?j.model_name+' '+j.model_hash:'')),qm=(sm&&MODELS.find(m=>m.id===sm.id))||model(),mc=((v&&v.char_captions)||[]).map(c=>({p:c.char_caption||'',x:c.centers&&c.centers[0]?c.centers[0].x:.5,y:c.centers&&c.centers[0]?c.centers[0].y:.5}));
+  const r=stripQ(dropAutoText((v&&v.base_caption)||j.prompt||'',mc,!!(j.v4_prompt&&j.v4_prompt.use_coords)),qm);o.prompt=r.p;o.q=Math.min(r.q,model().q.length);if(model().gen>=5)o.transp=r.t}
  if(f.u){o.uc=(n&&n.base_caption!=null?n.base_caption:j.uc)||'';o.ucp=model().u.length}
  if(f.c&&v){const ch=(v.char_captions||[]).map((c,i)=>({p:c.char_caption||'',uc:(n&&n.char_captions&&n.char_captions[i]&&n.char_captions[i].char_caption)||'',x:c.centers&&c.centers[0]?c.centers[0].x:.5,y:c.centers&&c.centers[0]?c.centers[0].y:.5,on:true,open:false}));
   const lim=model().gen>=5?32:6;o.chars=(f.a?S.chars.concat(ch):ch).slice(0,lim);if(!f.a)o.coords=!!j.v4_prompt.use_coords}
