@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#0e0f21"><meta name="kv" content="202612230100">
+<meta name="theme-color" content="#0e0f21"><meta name="kv" content="202612230200">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -334,7 +334,7 @@ body.med .adv{display:none!important}
   <details class="sec adv">
    <summary>고급 설정</summary>
    <div class="lbl">가이던스 리스케일</div><div class="ns"><input type="number" data-k="rescale" min="0" max="1" step="0.02"><input type="range" data-k="rescale" min="0" max="1" step="0.02"></div>
-   <div class="lbl">노이즈 스케줄</div><select data-k="sched" id="sched"></select>
+   <div class="lbl n5">노이즈 스케줄</div><select class="n5" data-k="sched" id="sched"></select>
    <div class="row o3"><label class="row"><input type="checkbox" data-k="sm"> SMEA</label><label class="row" style="margin:0 0 0 12px"><input type="checkbox" data-k="dyn"> DYN</label></div>
   </details>
  </section>
@@ -574,7 +574,7 @@ function refresh(){
  const md=medium();document.body.classList.toggle('med',md);$('#effRow').classList.toggle('hide',S.model!=='nai-diffusion-5-full');
  $$('[data-k=steps],[data-k=sampler],[data-k=rescale]').forEach(e=>e.disabled=md);
  $('#ucNote').textContent=md?'Medium은 UC 고정':'';
- const lim=model().gen>=5?22:6,act=CH().filter(c=>c.on!==false).length;
+ const lim=model().gen>=5?32:6,act=CH().filter(c=>c.on!==false).length;
  $('#chCnt').textContent=CH().length?`${CH().length}/${lim}`:'';$('#bAddCh').disabled=CH().length>=lim;$('#chBadge').textContent=act||'';
  $('#bPos').disabled=!S.coords||!CH().length;
  $('#baseBox').classList.toggle('hide',!base);$('#i2iEmpty').classList.toggle('hide',!!base);
@@ -595,7 +595,7 @@ function nPrice(o){const px=o.w*o.h;let m=o.md?(2.951823174884865e-6*px+5.753298
 const snapOpt=s=>{const m=MODELS.find(x=>x.id===s.model)||model(),md=s.model==='nai-diffusion-5-full'&&s.effort==='medium';return {steps:md?14:(s.steps||28),gen:m.gen,md,sm:m.gen===3&&!!s.sm,dyn:!!s.dyn}};
 const itSnap=it=>{try{return it&&it.meta.snap?JSON.parse(it.meta.snap):S}catch{return S}};
 function costText(){
- const m=model();let extra=0;if(m.gen!==5){if(m.gen>=4)extra+=vibes.filter(v=>!v.enc[m.id+'|'+v.info]).length*2;}extra+=refsFor(m.gen,!!(base&&base.mask)).length*5*S.n;
+ const m=model();let extra=0;const mk=!!(base&&base.mask),rn=refsFor(m.gen,mk).length;if(m.gen>=4&&m.gen<5&&!rn&&!mk)extra+=vibes.filter(v=>!v.enc[m.id+'|'+v.info]).length*2+2*Math.max(0,vibes.length-4)*S.n;extra+=rn*5*S.n;
  const v=nPrice(Object.assign(snapOpt(S),{w:S.w,h:S.h,n:S.n,str:base?S.strength:1}));return v==null?'':(v+extra)+' Anlas';
 }
 const upPrice=(w,h)=>w*h>1048576?null:[[1048576,1],[1747627,2],[2446678,3],[3145728,4]].find(([a])=>w*h<=a)[1];
@@ -705,7 +705,7 @@ function renderChars(){
  hlInit($("#chars"));refresh();
 }
 const GI={f:'♀',m:'♂',o:'○'};
-function addChar(g,p,uc){const lim=model().gen>=5?22:6;if(CH().length>=lim){toast('캐릭터는 '+lim+'명까지',1);return false}CH().push({p:p!=null?p:(g==='f'?'girl, ':g==='m'?'boy, ':''),uc:uc||'',g,x:.5,y:.5,on:true,open:true});save();renderChars();return true}
+function addChar(g,p,uc){const lim=model().gen>=5?32:6;if(CH().length>=lim){toast('캐릭터는 '+lim+'명까지',1);return false}CH().push({p:p!=null?p:(g==='f'?'girl, ':g==='m'?'boy, ':''),uc:uc||'',g,x:.5,y:.5,on:true,open:true});save();renderChars();return true}
 const gm=document.createElement('div');gm.id='gMenu';gm.className='hide';gm.innerHTML=[['f','Female'],['m','Male'],['o','Other']].map(([g,n])=>`<button data-g="${g}"><i>${GI[g]}</i>${n}</button>`).join('');document.body.append(gm);
 $('#bAddCh').onclick=e=>{e.stopPropagation();if(!gm.classList.contains('hide'))return gm.classList.add('hide');gm.classList.remove('hide');const r=$('#bAddCh').getBoundingClientRect(),w=gm.offsetWidth,h=gm.offsetHeight;
  gm.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';let y=r.bottom+4;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-4);gm.style.top=y+'px'};
@@ -757,7 +757,7 @@ async function restoreRefs(){if(!db)return;try{const v=await new Promise((res,re
 $('#bAddVibe').onclick=()=>pick(f=>addVibe(f).catch(e=>toast(e.message,1)));
 $('#vibes').addEventListener('input',e=>{const c=e.target.closest('.card');if(c){vibes[+c.dataset.i][e.target.dataset.f]=+e.target.value;refresh();persistRefs()}});
 $('#vibes').addEventListener('click',e=>{if(e.target.closest('[data-c]')){vibes.splice(+e.target.closest('.card').dataset.i,1);renderVibes()}});
-async function addRef(blob){const u=URL.createObjectURL(blob),img=await loadImg(u).finally(()=>setTimeout(()=>dropUrl(u),0)),ar=img.width/img.height;const [w,h]=[[1024,1536],[1536,1024],[1472,1472]].reduce((a,b)=>Math.abs(b[0]/b[1]-ar)<Math.abs(a[0]/a[1]-ar)?b:a);
+async function addRef(blob){if(refs.length>=16)throw new Error('레퍼런스는 16장까지');const u=URL.createObjectURL(blob),img=await loadImg(u).finally(()=>setTimeout(()=>dropUrl(u),0)),ar=img.width/img.height;const [w,h]=[[1024,1536],[1536,1024],[1472,1472]].reduce((a,b)=>Math.abs(b[0]/b[1]-ar)<Math.abs(a[0]/a[1]-ar)?b:a);
  const c=contain(img,w,h);refs.push({url:c.toDataURL('image/jpeg',.6),b:b64(c),b5:b64(bucket5(img)),type:'character&style',same:true,str:1,fid:1});renderRefs()}
 const BK5=[[256,4096],[256,4032],[256,3968],[256,3904],[256,3840],[256,3776],[256,3712],[256,3648],[256,3584],[256,3520],[256,3456],[256,3392],[256,3328],[320,3264],[320,3200],[320,3136],[320,3072],[320,3008],[320,2944],[320,2880],[320,2816],[320,2752],[384,2688],[384,2624],[384,2560],[384,2496],[384,2432],[384,2368],[448,2304],[448,2240],[448,2176],[448,2112],[512,2048],[512,1984],[512,1920],[512,1856],[576,1792],[576,1728],[576,1664],[640,1600],[640,1536],[704,1472],[704,1408],[768,1344],[768,1280],[832,1216],[896,1152],[960,1088],[1024,1024],[1088,960],[1152,896],[1216,832],[1280,768],[1344,768],[1408,704],[1472,704],[1536,640],[1600,640],[1664,576],[1728,576],[1792,576],[1856,512],[1920,512],[1984,512],[2048,512],[2112,448],[2176,448],[2240,448],[2304,448],[2368,384],[2432,384],[2496,384],[2560,384],[2624,384],[2688,384],[2752,320],[2816,320],[2880,320],[2944,320],[3008,320],[3072,320],[3136,320],[3200,320],[3264,320],[3328,256],[3392,256],[3456,256],[3520,256],[3584,256],[3648,256],[3712,256],[3776,256],[3840,256],[3904,256],[3968,256],[4032,256],[4096,256]];
 function bucket5(img){const w=img.width,h=img.height,a=Math.log(Math.max(w,1)/Math.max(h,1));let B=BK5[0],d=Math.abs(a-Math.log(B[0]/B[1]));for(const e of BK5){const x=Math.abs(a-Math.log(e[0]/e[1]));if(x<d){B=e;d=x}}
@@ -891,7 +891,7 @@ async function buildPayload(seed){
  let prompt=rnd(BP());if(m.gen>=4&&S.furry&&!/^\s*fur dataset/i.test(prompt))prompt='fur dataset, '+prompt;if(m.gen>=5&&S.transp)prompt+=', transparent background';if(S.q)prompt+=m.q[S.q-1][1];
  const pre=S.ucp<m.u.length?m.u[S.ucp][1]:'',ucU=rnd(S.uc);let uc=pre&&ucU?pre.replace(/,\s*$/,'')+', '+ucU:pre+ucU;
  if(md)uc=(/nsfw/i.test(prompt)?'':'nsfw, ')+HV45;
- const p={params_version:m.gen>=5?4:3,width:S.w,height:S.h,scale:S.scale,sampler:md?'k_euler_ancestral':S.sampler,steps:md?14:S.steps,n_samples:S.n,ucPreset:S.ucp,qualityToggle:!!S.q,dynamic_thresholding:false,controlnet_strength:1,legacy:false,add_original_image:true,cfg_rescale:md?0:S.rescale,noise_schedule:S.sched,legacy_v3_extend:false,seed,extra_noise_seed:seed,negative_prompt:uc};
+ const p={params_version:m.gen>=5?4:3,width:S.w,height:S.h,scale:S.scale,sampler:md?'k_euler_ancestral':S.sampler,steps:md?14:S.steps,n_samples:S.n,ucPreset:S.ucp,qualityToggle:!!S.q,dynamic_thresholding:false,controlnet_strength:1,legacy:false,add_original_image:true,cfg_rescale:md?0:S.rescale,noise_schedule:m.gen>=5?'karras':S.sched,legacy_v3_extend:false,seed,extra_noise_seed:seed,negative_prompt:uc};
  const vs=Math.sqrt(S.w*S.h/(832*1216));
  if(p4){
   const ch=CH().filter(c=>c.on!==false&&c.p.trim()),cen=c=>[S.coords?{x:c.x,y:c.y}:{x:.5,y:.5}],cu=c=>md?'':c.uc;
@@ -902,11 +902,11 @@ async function buildPayload(seed){
   if(m.gen<5&&S.variety)p.skip_cfg_above_sigma=(m.gen===4.5?58:19)*vs;
  }else{Object.assign(p,{sm:S.sm,sm_dyn:S.sm&&S.dyn,uncond_scale:1});if(S.variety)p.skip_cfg_above_sigma=19*vs}
  let action='generate',mid=md?'nai-diffusion-5-full-medium':m.id;
- if(base){const c=cv(S.w,S.h);c.getContext('2d').drawImage(base.img,0,0,S.w,S.h);p.image=b64(c);p.noise=S.noise;
+ if(base){const c=cv(S.w,S.h),cx=c.getContext('2d');if(m.gen<5){cx.fillStyle='#fff';cx.fillRect(0,0,S.w,S.h)}cx.drawImage(base.img,0,0,S.w,S.h);p.image=b64(c);p.noise=S.noise;p.extra_noise_seed=Math.max(0,seed-1);
   if(base.mask){action='infill';mid=md?mid+'-inpainting':(m.inp||m.id+'-inpainting');p.mask=maskB64();p.inpaintImg2ImgStrength=S.strength;if(p4){if(S.strength<1)p.img2img={strength:S.strength,color_correct:true}}else p.strength=S.strength}
   else{action='img2img';p.strength=S.strength}}
  if(m.gen>=5)p.straight_alpha=true;
- if(m.gen<5&&vibes.length&&!(p4&&base&&base.mask)){
+ if(m.gen<5&&vibes.length&&!(p4&&base&&base.mask)&&!refsFor(m.gen,!!(base&&base.mask)).length){
   if(p4){const enc=[];for(const v of vibes){const k=m.id+'|'+v.info;if(!v.enc[k]){spin('바이브 인코딩…');v.enc[k]=await blobB64(await (await api('/ai/encode-vibe',{image:v.b,information_extracted:v.info,model:m.id})).blob())}enc.push(v.enc[k])}
    persistRefs();p.reference_image_multiple=enc;p.reference_strength_multiple=vibes.map(v=>v.str)}
   else{p.reference_image_multiple=vibes.map(v=>b64(contain(v.img,448,448)));p.reference_information_extracted_multiple=vibes.map(v=>v.info);p.reference_strength_multiple=vibes.map(v=>v.str)}
@@ -980,7 +980,7 @@ async function genVar(it){if(busy)return;if(!tok)return open('#mSet');
   o=it.meta.snap?JSON.parse(it.meta.snap):JSON.parse(JSON.stringify(S));
   Object.assign(o,{w:W,h:H,n:Math.min(3,[[3145728,4],[1572864,4],[1310720,4],[524288,4],[409600,6],[360448,8],[262144,8],[245760,8]].reduce((n,[a,c])=>W*H<=a?c:n,0)||1),strength:.8,noise:.1});
   if(!MODELS.some(m=>m.id===o.model))o.model=S.model;
-  try{S=o;base={img,url:it.url,mask:null};body=await buildPayload(seed)}finally{S=keepS;base=keepB}
+  try{S=o;base={img,url:it.url,mask:null};body=await buildPayload(seed);body.parameters.color_correct=false}finally{S=keepS;base=keepB}
   const blobs=await runGen(body),mn=(MODELS.find(m=>m.id===o.model)||model()).name;let first=null;
   for(let i=0;i<blobs.length;i++){const n=await addItem(blobs[i],{seed:seed+i,w:W,h:H,model:mn+' · 변형',snap:JSON.stringify(Object.assign({},o,{n:keepS.n,strength:keepS.strength,noise:keepS.noise}))},it.blob);first=first||n;if(S.autosave)dl(n)}
   if(first)show(first)}
@@ -1055,7 +1055,7 @@ function applyMeta(j){
  if(f.p){o.prompt=(v&&v.base_caption)||j.prompt||'';o.q=0}
  if(f.u){o.uc=(n&&n.base_caption!=null?n.base_caption:j.uc)||'';o.ucp=model().u.length}
  if(f.c&&v){const ch=(v.char_captions||[]).map((c,i)=>({p:c.char_caption||'',uc:(n&&n.char_captions&&n.char_captions[i]&&n.char_captions[i].char_caption)||'',x:c.centers&&c.centers[0]?c.centers[0].x:.5,y:c.centers&&c.centers[0]?c.centers[0].y:.5,on:true,open:false}));
-  const lim=model().gen>=5?22:6;o.chars=(f.a?S.chars.concat(ch):ch).slice(0,lim);if(!f.a)o.coords=!!j.v4_prompt.use_coords}
+  const lim=model().gen>=5?32:6;o.chars=(f.a?S.chars.concat(ch):ch).slice(0,lim);if(!f.a)o.coords=!!j.v4_prompt.use_coords}
  if(f.s){for(const [a,b] of [['steps','steps'],['scale','scale'],['width','w'],['height','h'],['sampler','sampler'],['cfg_rescale','rescale'],['noise_schedule','sched']])if(j[a]!=null)o[b]=j[a];
   if(!SAMPLERS.some(s=>s[0]===o.sampler))delete o.sampler;if(!SCHEDS.includes(o.sched))delete o.sched}
  if(f.seed&&j.seed!=null)o.seed=String(j.seed);
@@ -1279,21 +1279,24 @@ $('#bOld').addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- enhance ---------- */
 const ENH=Object.assign({up:1.5,mag:2,s:.5,n:0},(()=>{try{return JSON.parse(LS.nai_enh||'{}')}catch{return {}}})());
-const MAGS={1:.4,2:.5,3:.6,4:.7,5:.8};
+const MAGS={1:.2,2:.4,3:.5,4:.6,5:.7},MAGN={5:.1};
+if(ENH.n===0&&ENH.s==={1:.4,2:.5,3:.6,4:.7,5:.8}[ENH.mag]){ENH.s=MAGS[ENH.mag];ENH.n=MAGN[ENH.mag]||0}
 function enhUI(){$$('#enhUp button').forEach(b=>b.classList.toggle('on',+b.dataset.v===ENH.up));$('#enhMag').value=ENH.mag;$('#enhMv').textContent=ENH.mag;
  $('#enhS').value=$('#enhSr').value=ENH.s;$('#enhN').value=$('#enhNr').value=ENH.n;LS.nai_enh=JSON.stringify(ENH);
  if(cur){const s=itSnap(cur),v=nPrice(Object.assign(snapOpt(s),{w:r64(cur.meta.w*ENH.up),h:r64(cur.meta.h*ENH.up),n:1,str:ENH.s}));$('#enhGo').textContent='Enhance!'+(v==null?'':' · ✦ '+v)}}
 function openEnh(){enhUI();open('#mEnh')}
 $('#enhUp').onclick=e=>{const b=e.target.closest('[data-v]');if(b){ENH.up=+b.dataset.v;enhUI()}};
-$('#enhMag').oninput=e=>{ENH.mag=+e.target.value;ENH.s=MAGS[ENH.mag];ENH.n=0;enhUI()};
+$('#enhMag').oninput=e=>{ENH.mag=+e.target.value;ENH.s=MAGS[ENH.mag];ENH.n=MAGN[ENH.mag]||0;enhUI()};
 ['enhS','enhSr'].forEach(id=>$('#'+id).oninput=e=>{ENH.s=+e.target.value;enhUI()});
 ['enhN','enhNr'].forEach(id=>$('#'+id).oninput=e=>{ENH.n=+e.target.value;enhUI()});
 async function withTemp(over,fn){const sv={S,base,vibes,refs};try{S=Object.assign({},S,over.S);base=over.base;vibes=[];refs=[];return await fn()}finally{S=sv.S;base=sv.base;vibes=sv.vibes;refs=sv.refs}}
 $('#enhGo').onclick=async()=>{close('#mEnh');const it=cur;if(!it||busy)return;if(!tok)return open('#mSet');
  let snap={};try{snap=it.meta.snap?JSON.parse(it.meta.snap):{}}catch{}
- const W=r64(it.meta.w*ENH.up),H=r64(it.meta.h*ENH.up),img=await loadImg(it.url),seed=it.meta.seed??Math.floor(Math.random()*4294967295);
+ const W=r64(it.meta.w*ENH.up),H=r64(it.meta.h*ENH.up),img=await loadImg(it.url),seed=Math.floor(Math.random()*4294967295);
  busy=true;refresh();ctl=new AbortController;spinT0=0;spin('Enhance 중…');
  try{const body=await withTemp({S:Object.assign({},snap,{w:W,h:H,n:1,strength:ENH.s,noise:ENH.n,rnd:snap.rnd||null,loop:false}),base:{img,mask:null}},()=>buildPayload(seed));
+  body.parameters.color_correct=false;
+  if(/diffusion-(4-5|5)-/.test(body.model)&&!body.input.includes('upscaled, blurry')){const mt=body.input.match(/(?:^|\s|[,.:[\]{}、。])text:(?!:)/i),i=mt?mt.index:body.input.length;body.input=body.input.slice(0,i)+', -2::upscaled, blurry::,'+body.input.slice(i);if(body.parameters.v4_prompt)body.parameters.v4_prompt.caption.base_caption=body.input}
   const bl=await runGen(body);let f=null;for(const b of bl){const n=await addItem(b,Object.assign({},it.meta,{w:W,h:H,model:(it.meta.model||'')+' · Enhance'}),it.blob);f=f||n}if(f)show(f)}
  catch(e){if(e.name!=='AbortError')toast(e.message,1)}finally{busy=false;spin('');refresh();refreshAnlas()}};
 
