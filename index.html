@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#0e0f21"><meta name="kv" content="202611271052">
+<meta name="theme-color" content="#0e0f21"><meta name="kv" content="202612230100">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -596,11 +596,11 @@ const snapOpt=s=>{const m=MODELS.find(x=>x.id===s.model)||model(),md=s.model==='
 const itSnap=it=>{try{return it&&it.meta.snap?JSON.parse(it.meta.snap):S}catch{return S}};
 function costText(){
  const m=model();let extra=0;if(m.gen!==5){if(m.gen>=4)extra+=vibes.filter(v=>!v.enc[m.id+'|'+v.info]).length*2;}extra+=refsFor(m.gen,!!(base&&base.mask)).length*5*S.n;
- const v=nPrice(Object.assign(snapOpt(S),{w:S.w,h:S.h,n:S.n,str:base?S.strength:1,noFree:refsFor(m.gen,false).length>0}));return v==null?'':(v+extra)+' Anlas';
+ const v=nPrice(Object.assign(snapOpt(S),{w:S.w,h:S.h,n:S.n,str:base?S.strength:1}));return v==null?'':(v+extra)+' Anlas';
 }
 const upPrice=(w,h)=>w*h>1048576?null:[[1048576,1],[1747627,2],[2446678,3],[3145728,4]].find(([a])=>w*h<=a)[1];
 function barCost(){const it=cur,set=(a,v)=>{const b=$(`#bar [data-a="${a}"]`);if(!b)return;let e=b.querySelector('em.bc');if(!e){e=document.createElement('em');e.className='bc';b.append(e)}e.textContent=v==null?'':v}
- if(!it)return;const s=itSnap(it),W=it.meta.w,H=it.meta.h;const g=snapOpt(s).gen,rv=refsFor(g,false).length,pv=nPrice(Object.assign(snapOpt(s),{w:W,h:H,n:3,str:.8,noFree:rv>0}));set('var',pv==null?null:pv+refsFor(g,false).length*15);set('up',upPrice(W,H))}
+ if(!it)return;const s=itSnap(it),W=it.meta.w,H=it.meta.h;const g=snapOpt(s).gen,rv=refsFor(g,false).length,pv=nPrice(Object.assign(snapOpt(s),{w:W,h:H,n:3,str:.8}));set('var',pv==null?null:pv+refsFor(g,false).length*15);set('up',upPrice(W,H))}
 document.addEventListener('input',e=>{
  const el=e.target,d=el.dataset||{};
  if(d.imp){S.imp[d.imp]=el.checked;save();return}
