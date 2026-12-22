@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#0e0f21"><meta name="kv" content="202612230300">
+<meta name="theme-color" content="#0e0f21"><meta name="kv" content="202612230330">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -902,7 +902,7 @@ function addQ(q,sfx,gen){if(!sfx)return q;const ap=h=>h?h+', '+sfx:sfx;
  if(gen<4)return q.split('|').map(s=>{const w=s.match(/(:[\d.]+$)/),b=w?s.slice(0,-w[0].length):s;return ap(b)+(w?w[0]:'')}).join('|');
  const s=pSplit(q),mt=s[0].match(TXT_RE);s[0]=mt?ap(s[0].slice(0,mt.index))+s[0].slice(mt.index):ap(s[0]);return s.join('|')}
 /* metadata prompt -> prompt without the quality tags + which quality setting made them */
-function stripQ(pr,m){const cut=(h,x)=>h===x?'':h.endsWith(', '+x)?h.slice(0,-(x.length+2)):null,TB='transparent background',c=[];
+function stripQ(pr,m){const cut=(h0,x)=>{const h=h0.replace(/[\s,]+$/,'');if(h===x)return '';if(!h.endsWith(x)||!/[\s,]/.test(h[h.length-x.length-1]))return null;return h.slice(0,-x.length).replace(/[\s,]+$/,'')},TB='transparent background',c=[];
  if(m.gen>=5){m.q.forEach((e,i)=>c.push([TB+', '+e[1].slice(2),i+1,true]));c.push([TB,0,true])}
  (m.ql||[]).forEach(x=>c.push([x,1,false]));m.q.forEach((e,i)=>c.push([e[1].slice(2),i+1,false]));
  const s=pSplit(pr);
